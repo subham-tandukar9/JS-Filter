@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Javascript Filter</title>
+</head>
+
+<body>
+  <h1>Javascript Filter</h1>
+  <p>Total number of items: <span id="item-count">0</span></p>
+
+  <form action="" id="add-item">
+    <input type="text" id="item-input" placeholder="Add Items..." required autocomplete="off" />
+    <button type="submit">Add</button>
+  </form>
+
+  <br />
+  <form action="" id="search-item">
+    <input type="text" id="search-input" placeholder="Search Items..." autocomplete="off" />
+  </form>
+
+  <br />
+  <div>
+    <strong>Items:</strong>
+    <ul id="items"></ul>
+    <p id="no-items" style="display: none">No Items Found!</p>
+  </div>
+
+  <button type="button" id="clear-all">Clear All Items</button>
+
+  <br />
+  <br />
+
+  <div id="toast-msg"></div>
+
+  <script>
+    const clearAll = document.getElementById("clear-all");
+    const toastMsg = document.getElementById("toast-msg");
+    const addItem = document.getElementById("add-item");
+    const items = document.getElementById("items");
+    const itemCount = document.getElementById("item-count");
+    const searchInput = document.getElementById("search-input");
+    const noItems = document.getElementById("no-items");
+
+    function appendList(value) {
+      const li = document.createElement("li");
+      li.innerHTML = `${value} <button type="button" class="remove-btn">Remove</button>`;
+      items.appendChild(li);
+    }
+
+    function getItems() {
+      return JSON.parse(localStorage.getItem("items")) || [];
+    }
+
+    function updateCount() {
+      itemCount.innerHTML = getItems().length;
+    }
+
+    function loadItems() {
+      let storedItems = getItems();
+
+      storedItems.forEach((item) => {
+        appendList(item);
+      });
+      updateCount();
+    }
+
+    loadItems();
+
+    items.addEventListener("click", (el) => {
+      if (el.target.classList.contains("remove-btn")) {
+        const itemText = el.target.parentElement.firstChild.textContent.trim();
+        el.target.parentElement.remove();
+
+        let storedItems = getItems();
+        storedItems = storedItems.filter((item) => {
+          console.log("item", item, itemText);
+          return item !== itemText;
+        });
+
+        localStorage.setItem("items", JSON.stringify(storedItems));
+        showToastMsg("Item Removed Successfully!");
+        updateCount();
+      }
+    });
+
+    items.addEventListener("mouseover", (el) => {
+      if (el.target.closest("li")) {
+        el.target.closest("li").style.backgroundColor = "lightgray";
+      }
+    });
+
+    items.addEventListener("mouseout", (el) => {
+      if (el.target.closest("li")) {
+        el.target.closest("li").style.backgroundColor = "";
+      }
+    });
+
+    clearAll.addEventListener("click", () => {
+      items.replaceChildren();
+      showToastMsg("All Items Cleared Successfully!");
+      localStorage.removeItem("items");
+      updateCount();
+    });
+
+    addItem.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const inputValue = document.getElementById("item-input").value.trim();
+      if (!inputValue) return;
+      appendList(inputValue);
+
+      addItem.reset();
+      showToastMsg("Item Added Successfully!");
+
+      let storedItems = getItems();
+      storedItems.push(inputValue);
+      localStorage.setItem("items", JSON.stringify(storedItems));
+      updateCount();
+    });
+
+    function showToastMsg(msg) {
+      toastMsg.innerHTML = msg;
+      setTimeout(() => {
+        toastMsg.innerHTML = "";
+      }, 1000);
+    }
+
+    function debounce(func, delay) {
+      let timeoutId;
+
+      return function (...args) {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => {
+          func(...args);
+        }, delay);
+      };
+    }
+
+    searchInput.addEventListener("input", debounce((e) => {
+        const searchValue = e.target.value.trim().toLowerCase();
+
+        items.querySelectorAll("li").forEach((listItem) => {
+          const listContent = listItem.firstChild.textContent.trim().toLowerCase();
+          listItem.style.display = listContent.includes(searchValue) ? "" : "none";
+          const itemLength = items.querySelectorAll("li:not([style*='none'])").length;
+          itemCount.innerHTML = itemLength;
+          noItems.style.display = itemLength === 0 ? "block" : "none";
+        });
+      }, 500),
+    );
+  </script>
+</body>
+
+</html>
